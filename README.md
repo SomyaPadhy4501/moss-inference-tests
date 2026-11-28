@@ -1,7 +1,5 @@
 # Moss Inference API tests
 
-A small web page and scripts for testing the Moss Inference API.
-
 ## Setup
 
 ```
@@ -27,4 +25,3 @@ From the terminal:
 - `.venv\Scripts\python moss_tests.py --delete-index`: remove the test data from Moss
 
 Each run saves a report and a log of every request in `results/`.
-The tests cost about a cent, and the scale test about $0.22.
