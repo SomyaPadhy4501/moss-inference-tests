@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moss Playground</title>
+<style>
+  :root {
+    --bg: #fafaf9; --panel: #ffffff; --text: #1c1917; --muted: #78716c; --line: #e7e5e4;
+    --accent: #0f766e; --accent-text: #ffffff; --you: #f0efed;
+    --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0a09; --panel: #171412; --text: #f5f5f4; --muted: #a8a29e; --line: #2a2522;
+      --accent: #2dd4bf; --accent-text: #042f2e; --you: #26221f;
+      --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 32px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 17px; font-weight: 600; margin: 0; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  .tabs { display: flex; gap: 4px; background: var(--you); padding: 3px; border-radius: 9px; }
+  .tabs button { border: 0; background: none; color: var(--muted); font: inherit; padding: 5px 14px;
+                 border-radius: 7px; cursor: pointer; }
+  .tabs button.on { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+
+  .speed { text-align: center; padding: 28px 0 18px; }
+  .speed .num { font: 600 64px/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -2px; }
+  .speed .num small { font-size: 22px; letter-spacing: 0; color: var(--muted); }
+  .speed .label { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  select, input[type=text] { font: inherit; color: var(--text); background: var(--panel);
+                             border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  label.toggle { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .ghost { border: 1px solid var(--line); background: none; color: var(--muted); font: inherit;
+           font-size: 14px; padding: 6px 12px; border-radius: 8px; cursor: pointer; margin-left: auto; }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+
+  .messages { margin: 18px 0; display: flex; flex-direction: column; gap: 14px; min-height: 80px; }
+  .msg.you { align-self: flex-end; background: var(--you); padding: 8px 13px; border-radius: 14px;
+             max-width: 80%; white-space: pre-wrap; }
+  .msg.moss { white-space: pre-wrap; max-width: 92%; }
+  .msg.moss.error { color: var(--bad); }
+  .stats { font: 12px/1.6 var(--mono); color: var(--muted); margin-top: 4px; white-space: normal; }
+  .stats b { color: var(--text); font-weight: 600; }
+  .badge { display: inline-block; padding: 0 7px; border-radius: 99px; border: 1px solid currentColor; }
+
+  form.composer { display: flex; gap: 8px; }
+  form.composer input { flex: 1; min-width: 0; padding: 10px 12px; }
+  .primary { border: 0; background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600;
+             padding: 9px 18px; border-radius: 8px; cursor: pointer; }
+  .primary:disabled { opacity: .5; cursor: default; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .chips button { border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: inherit;
+                  font-size: 13px; padding: 4px 10px; border-radius: 99px; cursor: pointer; text-align: left; }
+  .chips button:hover, .ghost:hover { color: var(--text); }
+
+  .tests-head { display: flex; align-items: center; gap: 12px; margin: 22px 0 6px; flex-wrap: wrap; }
+  .tests-head p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; min-width: 220px; }
+  ol.tests { list-style: none; padding: 0; margin: 14px 0 0; border-top: 1px solid var(--line); }
+  ol.tests > li { border-bottom: 1px solid var(--line); padding: 12px 0; display: grid;
+                grid-template-columns: 28px 1fr auto; gap: 4px 10px; align-items: start; }
+  .n { font: 13px/22px var(--mono); color: var(--muted); }
+  .q { font-weight: 500; }
+  .result { font-size: 13px; font-weight: 600; white-space: nowrap; line-height: 22px; }
+  .summary { grid-column: 2 / 4; color: var(--muted); font-size: 14px; }
+  details { grid-column: 2 / 4; font-size: 13px; color: var(--muted); }
+  details summary { cursor: pointer; }
+  details ul { margin: 6px 0 0; padding-left: 18px; }
+  .done-note { color: var(--muted); font-size: 13px; margin-top: 14px; word-break: break-all; }
+
+  .sizes { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 4px 0 0; }
+  .sizes small { color: var(--muted); }
+  .log { font: 12px/1.6 var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--line);
+         border-radius: 8px; padding: 10px 12px; max-height: 200px; overflow: auto; white-space: pre-wrap; margin: 14px 0 0; }
+  .size-card { border-top: 1px solid var(--line); padding: 14px 0; }
+  .size-card:first-child { margin-top: 18px; }
+  .size-card h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  .size-card h3 span { color: var(--muted); font-weight: 400; }
+  .bar-row { display: grid; grid-template-columns: 11.5em 1fr 4.5em 6em; gap: 4px 10px; align-items: center;
+             font-size: 13px; margin: 4px 0; }
+  .track { height: 10px; border-radius: 5px; background: var(--you); overflow: hidden; }
+  .bar { height: 100%; border-radius: 5px; transition: width .4s; }
+  .bar.a { background: var(--accent); } .bar.b { background: var(--accent); opacity: .5; } .bar.c { background: var(--muted); }
+  .bar-row .ms { font-family: var(--mono); text-align: right; white-space: nowrap; }
+  .bar-row .right { color: var(--muted); white-space: nowrap; }
+  @media (max-width: 520px) {
+    .bar-row { grid-template-columns: 1fr 4.5em 6em; }
+    .bar-row .label { grid-column: 1 / -1; }
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Moss Playground <span>· Inference API</span></h1>
+    <nav class="tabs">
+      <button id="tab-chat" class="on">Chat</button>
+      <button id="tab-tests">Tests</button>
+      <button id="tab-scale">Scale</button>
+    </nav>
+  </header>
+
+  <section id="view-chat">
+    <div class="speed">
+      <div class="num" id="speed">—<small> ms</small></div>
+      <div class="label">time to the first word · Moss promises under 200 ms</div>
+    </div>
+
+    <div class="controls">
+      <select id="model" aria-label="Model"></select>
+      <label class="toggle"><input type="checkbox" id="use-data"> Search the café data</label>
+      <button class="ghost" id="clear">Clear chat</button>
+    </div>
+    <p class="hint" id="data-hint" hidden></p>
+
+    <div class="messages" id="messages"></div>
+
+    <form class="composer" id="composer">
+      <input type="text" id="input" placeholder="Ask anything…" autocomplete="off">
+      <button class="primary" id="send">Send</button>
+    </form>
+    <div class="chips" id="chips">
+      <button>What is the capital of France?</button>
+      <button>What is the Wi-Fi password at Otterly Good Coffee?</button>
+      <button>How much does the Kelp Latte cost?</button>
+      <button>Explain what an API is in two sentences.</button>
+    </div>
+  </section>
+
+  <section id="view-tests" hidden>
+    <div class="tests-head">
+      <p>Each question is checked with real requests to Moss. A full run takes a minute or two and costs about a cent.</p>
+      <button class="primary" id="run-tests">Run all tests</button>
+    </div>
+    <ol class="tests" id="tests"></ol>
+    <div class="done-note" id="done-note"></div>
+  </section>
+
+  <section id="view-scale" hidden>
+    <div class="tests-head">
+      <p>Loads a made-up catalog ("The Swift Teal Panda Mug costs $183.62…") into Moss and asks 10 price
+         questions at each size, two ways. <b>A:</b> one request, Moss searches and answers.
+         <b>B:</b> search a downloaded copy here, then ask Moss. <b>Usual RAG</b> is B plus one more internet
+         trip, to a separate search service.</p>
+      <button class="primary" id="run-scale">Run</button>
+    </div>
+    <div class="sizes" id="sizes">
+      <label class="toggle"><input type="checkbox" value="1000" data-cost="0.002" checked> 1,000 <small>~$0.002</small></label>
+      <label class="toggle"><input type="checkbox" value="10000" data-cost="0.019" checked> 10,000 <small>~$0.02</small></label>
+      <label class="toggle"><input type="checkbox" value="100000" data-cost="0.188" checked> 100,000 <small>~$0.19, takes a few minutes</small></label>
+    </div>
+    <p class="hint">Bars show the time to the first word. Shorter is faster.</p>
+    <div class="log" id="scale-log" hidden></div>
+    <div id="scale-results"></div>
+    <div class="done-note" id="scale-note"></div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+async function stream(url, body, onEvent) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                 body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const reader = res.body.getReader(), decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let cut;
+    while ((cut = buffer.indexOf("\n\n")) >= 0) {
+      const line = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      if (line.startsWith("data: ")) onEvent(JSON.parse(line.slice(6)));
+    }
+  }
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function speedClass(ms) { return ms < 200 ? "good" : ms < 500 ? "warn" : "bad"; }
+
+function showSpeed(ms, final) {
+  const num = $("speed");
+  num.className = "num " + (final ? speedClass(ms) : "");
+  num.replaceChildren(String(Math.round(ms)), el("small", "", " ms"));
+}
+
+const TABS = ["chat", "tests", "scale"];
+for (const name of TABS) {
+  $("tab-" + name).onclick = () => {
+    for (const other of TABS) {
+      $("tab-" + other).classList.toggle("on", other === name);
+      $("view-" + other).hidden = other !== name;
+    }
+  };
+}
+
+let history = [];
+let busy = false;
+
+$("use-data").onchange = async () => {
+  const box = $("use-data"), hint = $("data-hint");
+  hint.hidden = !box.checked;
+  if (!box.checked) return;
+  box.disabled = $("send").disabled = true;
+  hint.textContent = "Checking that the café facts are in Moss…";
+  try {
+    const res = await fetch("/api/cafe", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const result = await res.json();
+    if (!result.ok) throw new Error(result.message);
+    hint.textContent = `Café facts ${result.message}. Moss will now search 8 made-up facts about ` +
+                       `"Otterly Good Coffee" before answering. Try a café question with this on, then off.`;
+  } catch (err) {
+    box.checked = false;
+    hint.textContent = "Couldn't load the café facts into Moss: " + err.message;
+  }
+  box.disabled = false; $("send").disabled = busy;
+};
+$("clear").onclick = () => { history = []; $("messages").replaceChildren(); };
+$("chips").onclick = (e) => { if (e.target.tagName === "BUTTON") send(e.target.textContent); };
+$("composer").onsubmit = (e) => { e.preventDefault(); send($("input").value); };
+
+async function send(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  busy = true; $("send").disabled = true; $("input").value = "";
+
+  history.push({ role: "user", content: text });
+  $("messages").append(el("div", "msg you", text));
+  const answer = el("div", "msg moss");
+  const words = el("span", "", "");
+  const stats = el("div", "stats", "waiting…");
+  answer.append(words, stats);
+  $("messages").append(answer);
+  answer.scrollIntoView({ block: "nearest" });
+
+  const start = performance.now();
+  let gotFirst = false;
+  (function tick() { if (!gotFirst && busy) { showSpeed(performance.now() - start, false); requestAnimationFrame(tick); } })();
+
+  let reply = "";
+  try {
+    await stream("/api/chat", { messages: history, model: $("model").value, useData: $("use-data").checked }, (ev) => {
+      if (ev.type === "text") {
+        if (!gotFirst) { gotFirst = true; showSpeed(performance.now() - start, true); }
+        reply += ev.text;
+        words.textContent = reply;
+        answer.scrollIntoView({ block: "nearest" });
+      } else if (ev.type === "done") {
+        if (ev.first_word_ms != null) showSpeed(ev.first_word_ms, true);
+        stats.replaceChildren(...statParts(ev));
+        history.push({ role: "assistant", content: reply });
+      } else if (ev.type === "error") {
+        throw new Error(ev.message);
+      }
+    });
+  } catch (err) {
+    answer.classList.add("error");
+    words.textContent = reply;
+    stats.textContent = "Error: " + err.message;
+    if (!gotFirst) $("speed").replaceChildren("—", el("small", "", " ms"));
+    history.pop();
+  }
+  gotFirst = true; busy = false; $("send").disabled = false; $("input").focus();
+}
+
+function statParts(ev) {
+  const parts = [];
+  const add = (label, value, cls) => {
+    if (parts.length) parts.push(" · ");
+    const b = el("b", cls || "", value);
+    parts.push(b, label ? " " + label : "");
+  };
+  if (ev.first_word_ms != null) add("first word", `${ev.first_word_ms} ms`, speedClass(ev.first_word_ms));
+  add("total", `${ev.total_ms} ms`);
+  if (ev.search_ms != null) add("searching your data", `${Math.round(ev.search_ms)} ms`);
+  if (ev.input_tokens != null) add("tokens", `${ev.input_tokens} in / ${ev.output_tokens} out`);
+  if (ev.cost != null) add("", `~$${ev.cost.toFixed(6)}`);
+  if (ev.input_tokens === 0) { parts.push(" · "); parts.push(el("span", "badge good", "reused answer, free")); }
+  return parts;
+}
+
+const rows = [];
+
+function buildTests(questions) {
+  $("tests").replaceChildren();
+  questions.forEach((question, i) => {
+    const li = el("li");
+    const result = el("span", "result", "");
+    const summary = el("div", "summary", "");
+    const details = el("details");
+    details.hidden = true;
+    li.append(el("span", "n", String(i + 1)), el("span", "q", question), result, summary, details);
+    $("tests").append(li);
+    rows.push({ result, summary, details });
+  });
+}
+
+$("run-tests").onclick = async () => {
+  const button = $("run-tests");
+  button.disabled = true; button.textContent = "Running…";
+  $("done-note").textContent = "";
+  for (const r of rows) {
+    r.result.textContent = ""; r.result.className = "result";
+    r.summary.textContent = ""; r.details.hidden = true;
+  }
+  const started = performance.now();
+  try {
+    await stream("/api/tests", {}, (ev) => {
+      const r = rows[ev.number - 1];
+      if (ev.type === "start") {
+        r.result.textContent = "running…"; r.result.className = "result";
+      } else if (ev.type === "result") {
+        r.result.textContent = ev.passed === true ? "✅ Yes" : ev.passed === false ? "❌ No" : "⚠️ Test broke";
+        r.result.className = "result " + (ev.passed === true ? "good" : ev.passed === false ? "bad" : "warn");
+        r.summary.textContent = ev.summary;
+        const list = el("ul");
+        for (const d of ev.details) list.append(el("li", "", d));
+        r.details.replaceChildren(el("summary", "", "Details"), list);
+        r.details.hidden = ev.details.length === 0;
+      } else if (ev.type === "finished") {
+        const secs = Math.round((performance.now() - started) / 1000);
+        $("done-note").textContent = `Done in ${secs} s, about $${ev.cost.toFixed(4)}. Report saved to ${ev.report}`;
+      } else if (ev.type === "error") {
+        $("done-note").textContent = ev.message;
+      }
+    });
+  } catch (err) {
+    $("done-note").textContent = "Error: " + err.message;
+  }
+  button.disabled = false; button.textContent = "Run all tests";
+};
+
+let scaleRows = [];
+const checkedSizes = () => [...document.querySelectorAll("#sizes input:checked")];
+
+function updateScaleButton() {
+  const cost = checkedSizes().reduce((sum, box) => sum + Number(box.dataset.cost), 0);
+  $("run-scale").disabled = cost === 0;
+  $("run-scale").textContent = cost ? `Run · about $${cost.toFixed(2)}` : "Pick a size";
+}
+$("sizes").onchange = updateScaleButton;
+
+function barRow(label, ms, right, kind, max) {
+  const track = el("div", "track"), bar = el("div", "bar " + kind);
+  bar.style.width = ms ? `${(ms / max) * 100}%` : "0";
+  track.append(bar);
+  const row = el("div", "bar-row");
+  row.append(el("span", "label", label), track,
+             el("span", "ms " + (ms != null ? speedClass(ms) : ""), ms != null ? `${ms} ms` : "?"),
+             el("span", "right", right));
+  return row;
+}
+
+function drawScale() {
+  const times = scaleRows.flatMap((r) => [r.a_ms, r.b_ms, r.usual_ms]).filter((v) => v != null);
+  const max = Math.max(1, ...times);
+  $("scale-results").replaceChildren(...scaleRows.map((r) => {
+    const card = el("div", "size-card");
+    const title = el("h3", "", `${r.size.toLocaleString()} products `);
+    card.append(title);
+    if (r.error) { card.append(el("div", "bad", "Failed: " + r.error)); return card; }
+    const n = r.questions;
+    title.append(el("span", "", `· loaded in ${r.load_s} s`));
+    card.append(
+      barRow("A · Moss, one request", r.a_ms, `${r.a_right}/${n} right`, "a", max),
+      barRow("B · search here, then ask", r.b_ms, `${r.b_right}/${n} right`, "b", max),
+      barRow("Usual RAG (estimate)", r.usual_ms, "B + 1 trip", "c", max),
+      el("div", "hint", `Moss's own search: ${r.a_search_ms ?? "?"} ms · the search here: ${r.b_search_ms} ms · ` +
+                        `B's search found the right product ${r.b_found}/${n} times`));
+    if (r.misses.length) {
+      const list = el("ul");
+      for (const m of r.misses) list.append(el("li", "", m));
+      const details = el("details");
+      details.append(el("summary", "", `${r.misses.length} wrong answer(s)`), list);
+      card.append(details);
+    }
+    return card;
+  }));
+}
+
+$("run-scale").onclick = async () => {
+  const sizes = checkedSizes().map((box) => Number(box.value));
+  const button = $("run-scale"), log = $("scale-log");
+  button.disabled = true; button.textContent = "Running…";
+  scaleRows = []; drawScale();
+  log.textContent = ""; log.hidden = false; $("scale-note").textContent = "";
+  const started = performance.now();
+  try {
+    await stream("/api/scale", { sizes }, (ev) => {
+      if (ev.type === "log") {
+        log.textContent += ev.text + "\n"; log.scrollTop = log.scrollHeight;
+      } else if (ev.type === "row") {
+        scaleRows.push(ev); drawScale();
+      } else if (ev.type === "finished") {
+        const secs = Math.round((performance.now() - started) / 1000);
+        $("scale-note").textContent = `Done in ${secs} s, about $${ev.cost.toFixed(2)}. Report saved to ${ev.report}`;
+      } else if (ev.type === "error") {
+        $("scale-note").textContent = ev.message;
+      }
+    });
+  } catch (err) {
+    $("scale-note").textContent = "Error: " + err.message;
+  }
+  updateScaleButton();
+};
+updateScaleButton();
+
+fetch("/api/info").then((r) => r.json()).then((info) => {
+  for (const m of info.models) $("model").append(el("option", "", m));
+  buildTests(info.questions);
+});
+</script>
+</body>
+</html>
